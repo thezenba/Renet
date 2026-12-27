@@ -49,15 +49,15 @@ Es ist völlig verständlich, bei einer `.dll`-Datei vorsichtig zu sein. So funk
    - Mit `compile.cmd` kannst du deine eigene `version.dll` direkt aus dem Quellcode erstellen.
 
 4. **Hinweis zu Antivirus-Meldungen (Fehlalarm)**
-   Eine kleine DLL ohne kostenpflichtiges Code-Signing-Zertifikat kann gelegentlich heuristische Warnungen auslösen. Die Integrität der Release `v1.0.0` lässt sich per SHA-256 prüfen:
+   Eine kleine DLL ohne kostenpflichtiges Code-Signing-Zertifikat kann gelegentlich heuristische Warnungen auslösen. Die Integrität der Release `v1.0.1` lässt sich per SHA-256 prüfen:
 
    ```cmd
    certutil -hashfile version.dll SHA256
    ```
 
-   **SHA-256 (`v1.0.0` — `version.dll`):**
+   **SHA-256 (`v1.0.1` — `version.dll`):**
    ```
-   210f8c3de09ef8f844e8699d202777bb04d8577dd329e4663a2c26d81c22fa0d
+   ada771d29e8ae337910cd0cadf167c7e40b504a7b9848429e3cfc821dd34e739
    ```
 
 ---

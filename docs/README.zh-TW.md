@@ -49,15 +49,15 @@
    - 你也可以直接執行 `compile.cmd` 自行編譯 `version.dll`。
 
 4. **關於防毒軟體誤報**
-   體積小且未購買商業程式碼簽章憑證的 DLL，有時會觸發啟發式誤報。可使用以下命令比對 `v1.0.0` 釋出檔的 SHA-256：
+   體積小且未購買商業程式碼簽章憑證的 DLL，有時會觸發啟發式誤報。可使用以下命令比對 `v1.0.1` 釋出檔的 SHA-256：
 
    ```cmd
    certutil -hashfile version.dll SHA256
    ```
 
-   **SHA-256（`v1.0.0` — `version.dll`）：**
+   **SHA-256（`v1.0.1` — `version.dll`）：**
    ```
-   210f8c3de09ef8f844e8699d202777bb04d8577dd329e4663a2c26d81c22fa0d
+   ada771d29e8ae337910cd0cadf167c7e40b504a7b9848429e3cfc821dd34e739
    ```
 
 ---

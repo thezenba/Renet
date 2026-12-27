@@ -49,15 +49,15 @@
    - `compile.cmd`를 실행해 직접 `version.dll`을 컴파일할 수 있습니다.
 
 4. **백신 오탐 안내**
-   상용 코드 서명 인증서가 없는 작은 DLL은 *DLL 프록시* 및 UDP 소켓 사용으로 인해 휴리스틱 오탐이 발생할 수 있습니다. `v1.0.0` 파일의 SHA-256을 확인하세요:
+   상용 코드 서명 인증서가 없는 작은 DLL은 *DLL 프록시* 및 UDP 소켓 사용으로 인해 휴리스틱 오탐이 발생할 수 있습니다. `v1.0.1` 파일의 SHA-256을 확인하세요:
 
    ```cmd
    certutil -hashfile version.dll SHA256
    ```
 
-   **SHA-256 (`v1.0.0` — `version.dll`):**
+   **SHA-256 (`v1.0.1` — `version.dll`):**
    ```
-   210f8c3de09ef8f844e8699d202777bb04d8577dd329e4663a2c26d81c22fa0d
+   ada771d29e8ae337910cd0cadf167c7e40b504a7b9848429e3cfc821dd34e739
    ```
 
 ---

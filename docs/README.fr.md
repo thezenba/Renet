@@ -49,15 +49,15 @@ Il est tout à fait normal d'être prudent lorsqu'un mod demande de copier une `
    - Vous pouvez compiler votre propre `version.dll` avec `compile.cmd`.
 
 4. **À propos des alertes antivirus (faux positifs)**
-   Une petite DLL non signée commercialement peut parfois déclencher des alertes heuristiques génériques, surtout lorsqu'elle agit comme *DLL proxy* et ouvre des sockets UDP. Vérifiez l'intégrité exacte du fichier `v1.0.0` via SHA-256 :
+   Une petite DLL non signée commercialement peut parfois déclencher des alertes heuristiques génériques, surtout lorsqu'elle agit comme *DLL proxy* et ouvre des sockets UDP. Vérifiez l'intégrité exacte du fichier `v1.0.1` via SHA-256 :
 
    ```cmd
    certutil -hashfile version.dll SHA256
    ```
 
-   **SHA-256 (`v1.0.0` — `version.dll`) :**
+   **SHA-256 (`v1.0.1` — `version.dll`) :**
    ```
-   210f8c3de09ef8f844e8699d202777bb04d8577dd329e4663a2c26d81c22fa0d
+   ada771d29e8ae337910cd0cadf167c7e40b504a7b9848429e3cfc821dd34e739
    ```
 
 ---

@@ -61,10 +61,13 @@ static ULONGLONG g_toastUntil = 0;
 static ULONG_PTR g_gdipToken = 0;
 static GLuint g_panelTex = 0;
 static GLuint g_hudTex = 0;
-static int g_panelW = 540, g_panelH = 540;
+static int g_panelW = 540, g_panelH = 568;
 static int g_hudW = 360, g_hudH = 38;
 static RECT g_panelScreenRect{};
 static int g_winW = 0, g_winH = 0;
+static bool g_uiDirty = true;
+static ULONGLONG g_lastPanelMs = 0;
+static ULONGLONG g_lastHudMs = 0;
 
 // Interactive hitboxes (in panel coordinates 0..g_panelW, 0..g_panelH)
 struct HitZone {
@@ -100,6 +103,7 @@ static void setToast(const std::string& msg, DWORD ms = 3000) {
     std::lock_guard<std::mutex> lk(g_uiMutex);
     g_toast = msg;
     g_toastUntil = GetTickCount64() + ms;
+    g_uiDirty = true;
 }
 
 static std::wstring toWide(const std::string& s) {
@@ -302,8 +306,14 @@ static void uploadBitmapToGl(Bitmap& bmp, GLuint& tex) {
     bmp.UnlockBits(&bd);
 
     glBindTexture(GL_TEXTURE_2D, tex);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+    glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+    glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, bmp.GetWidth(), bmp.GetHeight(), 0,
                  GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
 }
@@ -376,7 +386,7 @@ static void renderPanelTexture() {
     Bitmap bmp(g_panelW, g_panelH, PixelFormat32bppARGB);
     Graphics g(&bmp);
     g.SetSmoothingMode(SmoothingModeAntiAlias);
-    g.SetTextRenderingHint(TextRenderingHintClearTypeGridFit);
+    g.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
     g.Clear(Color(0, 0, 0, 0));
 
     FontFamily ff(L"Segoe UI");
@@ -555,19 +565,18 @@ static void renderPanelTexture() {
 
 static void renderHudTexture() {
     auto st = getTransport().getStatus();
-    if (st.state == TransportState::Idle && !g_open) return;
 
     Bitmap bmp(g_hudW, g_hudH, PixelFormat32bppARGB);
     Graphics g(&bmp);
     g.SetSmoothingMode(SmoothingModeAntiAlias);
-    g.SetTextRenderingHint(TextRenderingHintClearTypeGridFit);
+    g.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
     g.Clear(Color(0, 0, 0, 0));
 
     FontFamily ff(L"Segoe UI");
     Font f(&ff, 11.5f, FontStyleBold, UnitPixel);
 
-    SolidBrush bg(Color(200, 16, 22, 32));
-    Pen border(Color(190, 72, 162, 238), 1.0f);
+    SolidBrush bg(Color(215, 16, 22, 32));
+    Pen border(Color(215, 72, 162, 238), 1.0f);
     fillRoundRect(g, bg, &border, 1, 1, g_hudW - 2, g_hudH - 2, 6);
 
     char line[160]{};
@@ -584,6 +593,8 @@ static void renderHudTexture() {
     } else if (st.state == TransportState::ClientConnected) {
         snprintf(line, sizeof(line), "RENET  |  %s  |  %dms  [F9]",
                  st.roomCode.empty() ? "UDP Local" : ("Sala: " + st.roomCode).c_str(), st.pingMs);
+    } else if (st.state == TransportState::Idle) {
+        snprintf(line, sizeof(line), "RENET  |  [F9] Multiplayer");
     } else {
         snprintf(line, sizeof(line), "RENET  |  %s  [F9]", st.statusText.c_str());
     }
@@ -598,20 +609,56 @@ static void renderHudTexture() {
     uploadBitmapToGl(bmp, g_hudTex);
 }
 
+static bool isKeyDown(int vk) {
+    return ((GetAsyncKeyState(vk) | GetKeyState(vk)) & 0x8000) != 0;
+}
+
+static void pollToggleHotkey(HWND hwnd) {
+    static bool prevF9 = false;
+
+    HWND fg = GetForegroundWindow();
+    if (!fg || (fg != hwnd && !IsChild(fg, hwnd))) {
+        prevF9 = false;
+        return;
+    }
+
+    bool f9 = isKeyDown(VK_F9);
+    bool mods = isKeyDown(VK_SHIFT) || isKeyDown(VK_CONTROL) || isKeyDown(VK_MENU);
+    bool edge = f9 && !prevF9 && !mods;
+    prevF9 = f9;
+
+    if (edge) {
+        g_open = !g_open;
+        if (g_open) {
+            g_inputName = getLocalPersonaName();
+            g_inputPort = std::to_string(getConfig().udpPort);
+            g_inputRelay = getConfig().relayUrl;
+        } else {
+            g_activeField = 0;
+        }
+        g_uiDirty = true;
+        logMsg("Overlay F9 toggled: %s (win=%dx%d)", g_open ? "OPEN" : "CLOSED", g_winW, g_winH);
+    }
+}
+
 static void drawOverlay(HDC hdc) {
     HWND hwnd = WindowFromDC(hdc);
     if (!hwnd) return;
     RECT rc{};
-    GetClientRect(hwnd, &rc);
+    if (!GetClientRect(hwnd, &rc)) return;
     int w = rc.right - rc.left;
     int h = rc.bottom - rc.top;
-    if (w < 200 || h < 200) return;
-    g_winW = w;
-    g_winH = h;
+    if (w < 200 || h < 160) return;
+    if (w != g_winW || h != g_winH) {
+        g_winW = w;
+        g_winH = h;
+        g_uiDirty = true;
+    }
+
+    pollToggleHotkey(hwnd);
 
     auto& cfg = getConfig();
-    auto st = getTransport().getStatus();
-    bool showBadge = cfg.showHud && (st.state != TransportState::Idle);
+    bool showBadge = cfg.showHud;
     if (!g_open && !showBadge) return;
 
     if (!g_gdipToken) {
@@ -619,79 +666,179 @@ static void drawOverlay(HDC hdc) {
         GdiplusStartup(&g_gdipToken, &si, nullptr);
     }
 
+    // Vagante uses GLSL post-processing shaders + SFML texture matrices.
+    // Save and temporarily reset modern GL state before fixed-function quads.
+    using PFN_UseProgram      = void (APIENTRY*)(GLuint);
+    using PFN_ActiveTexture   = void (APIENTRY*)(GLenum);
+    using PFN_BindFramebuffer = void (APIENTRY*)(GLenum, GLuint);
+    using PFN_BindBuffer      = void (APIENTRY*)(GLenum, GLuint);
+    static PFN_UseProgram      pGlUseProgram      = nullptr;
+    static PFN_ActiveTexture   pGlActiveTexture   = nullptr;
+    static PFN_BindFramebuffer pGlBindFramebuffer = nullptr;
+    static PFN_BindBuffer      pGlBindBuffer      = nullptr;
+    static bool glProcsLoaded = false;
+    if (!glProcsLoaded) {
+        pGlUseProgram      = reinterpret_cast<PFN_UseProgram>(wglGetProcAddress("glUseProgram"));
+        pGlActiveTexture   = reinterpret_cast<PFN_ActiveTexture>(wglGetProcAddress("glActiveTexture"));
+        pGlBindFramebuffer = reinterpret_cast<PFN_BindFramebuffer>(wglGetProcAddress("glBindFramebuffer"));
+        pGlBindBuffer      = reinterpret_cast<PFN_BindBuffer>(wglGetProcAddress("glBindBuffer"));
+        glProcsLoaded = true;
+    }
+
+    GLint prevProg = 0, prevTexUnit = 0x84C0, prevFbo = 0, prevArrayBuf = 0, prevUnpackBuf = 0;
+    if (pGlBindFramebuffer) glGetIntegerv(0x8CA6, &prevFbo);      // GL_FRAMEBUFFER_BINDING
+    if (pGlUseProgram)      glGetIntegerv(0x8B8D, &prevProg);     // GL_CURRENT_PROGRAM
+    if (pGlActiveTexture)   glGetIntegerv(0x84E0, &prevTexUnit);  // GL_ACTIVE_TEXTURE
+    if (pGlBindBuffer) {
+        glGetIntegerv(0x8894, &prevArrayBuf);                     // GL_ARRAY_BUFFER_BINDING
+        glGetIntegerv(0x88EF, &prevUnpackBuf);                    // GL_PIXEL_UNPACK_BUFFER_BINDING
+    }
+
+    if (pGlBindFramebuffer) pGlBindFramebuffer(0x8D40, 0);        // GL_FRAMEBUFFER
+    if (pGlUseProgram)      pGlUseProgram(0);
+    if (pGlActiveTexture)   pGlActiveTexture(0x84C0);             // GL_TEXTURE0
+    if (pGlBindBuffer) {
+        pGlBindBuffer(0x8892, 0);                                 // GL_ARRAY_BUFFER
+        pGlBindBuffer(0x88EC, 0);                                 // GL_PIXEL_UNPACK_BUFFER
+    }
+
     glPushAttrib(GL_ALL_ATTRIB_BITS);
+    glPushClientAttrib(GL_CLIENT_PIXEL_STORE_BIT);
+    GLint oldMode = GL_MODELVIEW;
+    glGetIntegerv(GL_MATRIX_MODE, &oldMode);
+
     glMatrixMode(GL_PROJECTION);
     glPushMatrix();
     glLoadIdentity();
     glOrtho(0, w, h, 0, -1, 1);
+
     glMatrixMode(GL_MODELVIEW);
     glPushMatrix();
     glLoadIdentity();
 
+    glMatrixMode(GL_TEXTURE);
+    glPushMatrix();
+    glLoadIdentity();
+
+    glViewport(0, 0, w, h);
+    glDisable(GL_SCISSOR_TEST);
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_LIGHTING);
     glDisable(GL_CULL_FACE);
-    glEnable(GL_TEXTURE_2D);
+    glDisable(GL_ALPHA_TEST);
+    glDisable(GL_STENCIL_TEST);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    glColor4f(1.f, 1.f, 1.f, 1.f);
+    glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+
+    ULONGLONG now = GetTickCount64();
 
     if (showBadge && !g_open) {
-        renderHudTexture();
+        if (g_uiDirty || !g_hudTex || !glIsTexture(g_hudTex) || (now - g_lastHudMs >= 300)) {
+            renderHudTexture();
+            g_lastHudMs = now;
+            g_uiDirty = false;
+        }
         if (g_hudTex) {
-            drawQuad(g_hudTex, w - g_hudW - 12, 12, g_hudW, g_hudH);
+            glEnable(GL_TEXTURE_2D);
+            glColor4f(1.f, 1.f, 1.f, 1.f);
+            int hw = (g_hudW < w - 24) ? g_hudW : (w - 24);
+            int hh = g_hudH * hw / g_hudW;
+            drawQuad(g_hudTex, w - hw - 12, 12, hw, hh);
         }
     }
 
     if (g_open) {
-        renderPanelTexture();
-        int px = (w - g_panelW) / 2;
-        int py = (h - g_panelH) / 2;
-        g_panelScreenRect = RECT{px, py, px + g_panelW, py + g_panelH};
+        if (g_uiDirty || !g_panelTex || !glIsTexture(g_panelTex) || (now - g_lastPanelMs >= 250)) {
+            renderPanelTexture();
+            g_lastPanelMs = now;
+            g_uiDirty = false;
+        }
+
+        // Subtle dim backdrop
+        glDisable(GL_TEXTURE_2D);
+        glColor4f(0.f, 0.f, 0.f, 0.42f);
+        glBegin(GL_QUADS);
+        glVertex2i(0, 0);
+        glVertex2i(w, 0);
+        glVertex2i(w, h);
+        glVertex2i(0, h);
+        glEnd();
+
+        // Scale panel proportionally if the game window is smaller than 540x540
+        int maxW = (w > 40) ? (w - 16) : w;
+        int maxH = (h > 40) ? (h - 16) : h;
+        float sx = static_cast<float>(maxW) / static_cast<float>(g_panelW);
+        float sy = static_cast<float>(maxH) / static_cast<float>(g_panelH);
+        float scale = std::min(1.0f, std::min(sx, sy));
+        int drawW = static_cast<int>(g_panelW * scale);
+        int drawH = static_cast<int>(g_panelH * scale);
+        int px = (w - drawW) / 2;
+        int py = (h - drawH) / 2;
+        g_panelScreenRect = RECT{px, py, px + drawW, py + drawH};
+
         if (g_panelTex) {
-            drawQuad(g_panelTex, px, py, g_panelW, g_panelH);
+            glEnable(GL_TEXTURE_2D);
+            glColor4f(1.f, 1.f, 1.f, 1.f);
+            drawQuad(g_panelTex, px, py, drawW, drawH);
         }
     }
 
+    glMatrixMode(GL_TEXTURE);
+    glPopMatrix();
     glMatrixMode(GL_MODELVIEW);
     glPopMatrix();
     glMatrixMode(GL_PROJECTION);
     glPopMatrix();
+    glMatrixMode(oldMode);
+    glPopClientAttrib();
     glPopAttrib();
+
+    if (pGlBindBuffer) {
+        pGlBindBuffer(0x88EC, static_cast<GLuint>(prevUnpackBuf));
+        pGlBindBuffer(0x8892, static_cast<GLuint>(prevArrayBuf));
+    }
+    if (pGlActiveTexture)   pGlActiveTexture(static_cast<GLenum>(prevTexUnit));
+    if (pGlUseProgram)      pGlUseProgram(static_cast<GLuint>(prevProg));
+    if (pGlBindFramebuffer) pGlBindFramebuffer(0x8D40, static_cast<GLuint>(prevFbo));
+}
+
+static void drawOverlayGuarded(HDC hdc) {
+    if (!wglGetCurrentContext()) return;
+    __try {
+        drawOverlay(hdc);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        logMsg("EXCEPTION inside Renet drawOverlay");
+    }
 }
 
 // ============================================================================
-// WndProc hook (F9 toggle, mouse clicks, keyboard text input, Ctrl+V/C)
+// WndProc hook (mouse clicks, keyboard text input, Ctrl+V, swallow F9)
 // ============================================================================
 static LRESULT CALLBACK hookedWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
-    if (msg == WM_KEYDOWN && wParam == VK_F9) {
+    if ((msg == WM_KEYDOWN || msg == WM_KEYUP) && wParam == VK_F9) {
         bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
         bool alt  = (GetKeyState(VK_MENU) & 0x8000) != 0;
-        if (!ctrl && !alt) {
-            g_open = !g_open;
-            if (g_open) {
-                g_inputName = getLocalPersonaName();
-                g_inputPort = std::to_string(getConfig().udpPort);
-                g_inputRelay = getConfig().relayUrl;
-            } else {
-                g_activeField = 0;
-            }
-            return 0;
-        }
+        if (!ctrl && !alt) return 0;
     }
 
     if (g_open) {
         if (msg == WM_KEYDOWN && wParam == VK_ESCAPE) {
             g_open = false;
             g_activeField = 0;
+            g_uiDirty = true;
             return 0;
         }
         if (msg == WM_LBUTTONDOWN) {
             int mx = static_cast<short>(LOWORD(lParam));
             int my = static_cast<short>(HIWORD(lParam));
-            int lx = mx - g_panelScreenRect.left;
-            int ly = my - g_panelScreenRect.top;
-            if (lx >= 0 && ly >= 0 && lx < g_panelW && ly < g_panelH) {
+            int rw = g_panelScreenRect.right - g_panelScreenRect.left;
+            int rh = g_panelScreenRect.bottom - g_panelScreenRect.top;
+            if (rw > 0 && rh > 0 &&
+                mx >= g_panelScreenRect.left && my >= g_panelScreenRect.top &&
+                mx < g_panelScreenRect.right && my < g_panelScreenRect.bottom) {
+                int lx = (mx - g_panelScreenRect.left) * g_panelW / rw;
+                int ly = (my - g_panelScreenRect.top) * g_panelH / rh;
                 g_activeField = 0;
                 for (const auto& z : g_zones) {
                     if (lx >= z.x && ly >= z.y && lx < z.x + z.w && ly < z.y + z.h) {
@@ -699,6 +846,7 @@ static LRESULT CALLBACK hookedWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                         break;
                     }
                 }
+                g_uiDirty = true;
                 return 0;
             }
         }
@@ -713,6 +861,7 @@ static LRESULT CALLBACK hookedWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                         if (clip.size() > 6) clip.resize(6);
                     }
                     *f = clip;
+                    g_uiDirty = true;
                 }
                 return 0;
             }
@@ -720,11 +869,15 @@ static LRESULT CALLBACK hookedWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                 if (g_activeField == 1) handleZoneClick(Z_JOIN_ROOM, {});
                 else if (g_activeField == 2) handleZoneClick(Z_JOIN_IP, {});
                 else if (g_activeField >= 3) handleZoneClick(Z_SAVE_NAME, {});
+                g_uiDirty = true;
                 return 0;
             }
             if (wParam == VK_BACK) {
                 auto* f = activeFieldPtr();
-                if (f && !f->empty()) f->pop_back();
+                if (f && !f->empty()) {
+                    f->pop_back();
+                    g_uiDirty = true;
+                }
                 return 0;
             }
         }
@@ -741,6 +894,7 @@ static LRESULT CALLBACK hookedWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                 } else if (f->size() < 128) {
                     f->push_back(c);
                 }
+                g_uiDirty = true;
             }
             return 0;
         }
@@ -754,13 +908,13 @@ static LRESULT CALLBACK hookedWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
 // ============================================================================
 static BOOL WINAPI hookedSwapBuffers(HDC hdc) {
     HWND hwnd = WindowFromDC(hdc);
-    if (hwnd && !g_gameHwnd) {
+    if (hwnd && hwnd != g_gameHwnd) {
         g_gameHwnd = hwnd;
         g_origWndProc = reinterpret_cast<WNDPROC>(
             SetWindowLongPtrW(hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&hookedWndProc)));
         logMsg("Subclassed game HWND %p for F9 overlay", hwnd);
     }
-    drawOverlay(hdc);
+    drawOverlayGuarded(hdc);
     return g_origSwapBuffers ? g_origSwapBuffers(hdc) : FALSE;
 }
 

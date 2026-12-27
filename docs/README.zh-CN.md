@@ -49,15 +49,15 @@
    - 如果不想使用预编译文件，可以直接运行 `compile.cmd` 自行编译 `version.dll`。
 
 4. **关于杀毒软件误报**
-   小型、未购买商业代码签名证书的 DLL 有时会触发启发式误报。你可以使用以下命令校验 `v1.0.0` 发布文件的 SHA-256：
+   小型、未购买商业代码签名证书的 DLL 有时会触发启发式误报。你可以使用以下命令校验 `v1.0.1` 发布文件的 SHA-256：
 
    ```cmd
    certutil -hashfile version.dll SHA256
    ```
 
-   **SHA-256（`v1.0.0` — `version.dll`）：**
+   **SHA-256（`v1.0.1` — `version.dll`）：**
    ```
-   210f8c3de09ef8f844e8699d202777bb04d8577dd329e4663a2c26d81c22fa0d
+   ada771d29e8ae337910cd0cadf167c7e40b504a7b9848429e3cfc821dd34e739
    ```
 
 ---

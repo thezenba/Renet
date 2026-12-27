@@ -49,15 +49,15 @@
    - Se preferir não usar a DLL pronta da aba Releases, você pode auditar o código e compilar a sua própria `version.dll` rodando `compile.cmd`.
 
 4. **Sobre alertas de antivírus (falso positivo)**
-   Uma DLL pequena, recém-compilada e sem certificado pago de assinatura digital (*code signing*) pode ocasionalmente disparar alertas heurísticos genéricos em antivírus — especialmente por fazer *DLL proxy* e abrir sockets UDP. Se quiser conferir a integridade exata do arquivo baixado da Release `v1.0.0`, compare o SHA-256:
+   Uma DLL pequena, recém-compilada e sem certificado pago de assinatura digital (*code signing*) pode ocasionalmente disparar alertas heurísticos genéricos em antivírus — especialmente por fazer *DLL proxy* e abrir sockets UDP. Se quiser conferir a integridade exata do arquivo baixado da Release `v1.0.1`, compare o SHA-256:
 
    ```cmd
    certutil -hashfile version.dll SHA256
    ```
 
-   **SHA-256 (`v1.0.0` — `version.dll`):**
+   **SHA-256 (`v1.0.1` — `version.dll`):**
    ```
-   210f8c3de09ef8f844e8699d202777bb04d8577dd329e4663a2c26d81c22fa0d
+   ada771d29e8ae337910cd0cadf167c7e40b504a7b9848429e3cfc821dd34e739
    ```
 
 ---

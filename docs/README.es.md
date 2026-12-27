@@ -49,15 +49,15 @@ Es completamente normal tener precaución cuando un mod pide copiar un `.dll` en
    - Si prefieres no usar la DLL precompilada de Releases, revisa el código y compila tu propio `version.dll` ejecutando `compile.cmd`.
 
 4. **Sobre avisos del antivirus (falsos positivos)**
-   Una DLL pequeña, recién compilada y sin certificado comercial de firma de código puede provocar alertas heurísticas genéricas en algunos antivirus, especialmente al actuar como *DLL proxy* y abrir sockets UDP. Puedes verificar la integridad exacta del archivo de la Release `v1.0.0` mediante SHA-256:
+   Una DLL pequeña, recién compilada y sin certificado comercial de firma de código puede provocar alertas heurísticas genéricas en algunos antivirus, especialmente al actuar como *DLL proxy* y abrir sockets UDP. Puedes verificar la integridad exacta del archivo de la Release `v1.0.1` mediante SHA-256:
 
    ```cmd
    certutil -hashfile version.dll SHA256
    ```
 
-   **SHA-256 (`v1.0.0` — `version.dll`):**
+   **SHA-256 (`v1.0.1` — `version.dll`):**
    ```
-   210f8c3de09ef8f844e8699d202777bb04d8577dd329e4663a2c26d81c22fa0d
+   ada771d29e8ae337910cd0cadf167c7e40b504a7b9848429e3cfc821dd34e739
    ```
 
 ---

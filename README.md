@@ -49,15 +49,15 @@ It is completely normal to be cautious when a mod asks you to drop a `.dll` into
    - If you prefer not to use the prebuilt DLL from Releases, inspect the source and compile your own `version.dll` by running `compile.cmd`.
 
 4. **About antivirus warnings (false positives)**
-   A small, freshly compiled DLL without a paid code-signing certificate can occasionally trigger generic heuristic warnings from antivirus software — especially when using a *DLL proxy* and opening UDP sockets. You can verify the exact integrity of the `v1.0.0` release file using SHA-256:
+   A small, freshly compiled DLL without a paid code-signing certificate can occasionally trigger generic heuristic warnings from antivirus software — especially when using a *DLL proxy* and opening UDP sockets. You can verify the exact integrity of the `v1.0.1` release file using SHA-256:
 
    ```cmd
    certutil -hashfile version.dll SHA256
    ```
 
-   **SHA-256 (`v1.0.0` — `version.dll`):**
+   **SHA-256 (`v1.0.1` — `version.dll`):**
    ```
-   210f8c3de09ef8f844e8699d202777bb04d8577dd329e4663a2c26d81c22fa0d
+   ada771d29e8ae337910cd0cadf167c7e40b504a7b9848429e3cfc821dd34e739
    ```
 
 ---
