@@ -1,0 +1,22 @@
+# Build artifacts
+build/
+*.obj
+*.lib
+*.exp
+*.exe
+*.pdb
+*.ilk
+*.idb
+
+# Compiled release binary (published via GitHub Releases)
+version.dll
+
+# Runtime logs and temp folders
+*.log
+Renet/
+
+# Editor / OS
+.vs/
+.vscode/
+Thumbs.db
+desktop.ini

@@ -1,0 +1,5 @@
+Repository: https://github.com/PurrNet/Cheetah
+Branch: dev
+Commit: 178645f39ed42c61d3fcfbb5af5858dc15a4bee6
+Date: 2026-12-27T12:27:13Z
+License: MIT (see LICENSE)
