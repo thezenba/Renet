@@ -1,39 +1,55 @@
-# Renet — Multiplayer Local & PurrNet para Vagante
+# Renet — Local & PurrNet Multiplayer for Vagante
 
-**Renet** é um mod **open-source** (C17 / C++17, 32-bit x86) que substitui o transporte de multiplayer do **Vagante** pela camada nativa do **[PurrNet Cheetah](https://purrnet.dev)**, permitindo jogar em dupla ou em grupo:
+<p align="center">
+  <b>English</b> |
+  <a href="docs/README.pt-BR.md">Português (BR)</a> |
+  <a href="docs/README.es.md">Español</a> |
+  <a href="docs/README.zh-CN.md">简体中文</a> |
+  <a href="docs/README.zh-TW.md">繁體中文</a> |
+  <a href="docs/README.fr.md">Français</a> |
+  <a href="docs/README.it.md">Italiano</a> |
+  <a href="docs/README.de.md">Deutsch</a> |
+  <a href="docs/README.ja.md">日本語</a> |
+  <a href="docs/README.ko.md">한국어</a> |
+  <a href="docs/README.ru.md">Русский</a> |
+  <a href="docs/README.ar.md">العربية</a> |
+  <a href="docs/README.hi.md">हिन्दी</a>
+</p>
 
-- **Pela internet sem abrir portas e sem Steam**, usando um código de sala de 6 letras via relay oficial **PurrLay** (com região **`brazil`**) ou relay próprio WebRTC.
-- **Em LAN / IP direto / VPN** (Radmin, ZeroTier, Tailscale) com descoberta automática na rede local.
-- **Sem transmitir vídeo** (alternativa direta ao Parsec/Remote Play): cada jogador roda o próprio Vagante nativo em qualidade máxima e com o próprio controle/teclado.
+**Renet** is an **open-source** mod (C17 / C++17, 32-bit x86) that replaces **Vagante**'s multiplayer transport with the native **[PurrNet Cheetah](https://purrnet.dev)** networking layer, letting you play co-op:
 
-> **Arquivos originais intactos:** o Renet **nunca** modifica `vagante.exe`, `data.vra` ou `steam_api.dll` no disco.
+- **Over the internet with no port forwarding and no Steam servers**, using a 6-character room code via the official **PurrLay** relay (including a **`brazil`** region) or a self-hosted WebRTC relay.
+- **Over LAN / Direct IP / VPN** (Radmin, ZeroTier, Tailscale) with automatic local network discovery.
+- **Without video streaming** (a direct alternative to Parsec / Remote Play): every player runs their own native instance of Vagante at full frame rate with their own controller or keyboard.
+
+> **Original game files stay untouched:** Renet **never** modifies `vagante.exe`, `data.vra`, or `steam_api.dll` on disk.
 
 ---
 
-## Por que é só uma `version.dll`? (e por que você pode confiar)
+## Why is it just a `version.dll`? (and why you can trust it)
 
-É normal desconfiar quando um mod pede para colocar uma `.dll` na pasta do jogo. Aqui está exatamente como ela funciona e como verificar por conta própria:
+It is completely normal to be cautious when a mod asks you to drop a `.dll` into a game folder. Here is exactly how it works and how you can verify it yourself:
 
-1. **Por que o nome é `version.dll`?**
-   O executável original `vagante.exe` importa a DLL `VERSION.dll` do Windows para ler metadados de versão. Quando existe uma `version.dll` na pasta do jogo, o Windows carrega ela automaticamente — uma técnica padrão em mods de jogos para Windows chamada *DLL proxy*. Todas as **17 funções originais** da `SysWOW64\version.dll` são encaminhadas normalmente (`src/version_proxy.cpp` e `src/version.def`).
+1. **Why is it named `version.dll`?**
+   The original `vagante.exe` imports Windows' `VERSION.dll` to read version metadata. When a `version.dll` sits next to the executable, Windows loads it automatically — a standard Windows modding technique called a *DLL proxy*. All **17 original exports** from `SysWOW64\version.dll` are forwarded normally (`src/version_proxy.cpp` and `src/version.def`).
 
-2. **O que o Renet faz (e o que ele NÃO faz)**
-   - ✅ Intercepta **em memória** apenas as chamadas de rede/lobby da `steam_api.dll` (mantendo conquistas, Workshop e controle funcionando se a Steam estiver aberta).
-   - ✅ Abre um socket UDP local (`7777` e beacon LAN `47777`) para partidas locais.
-   - ✅ Conecta ao relay público da PurrNet (`https://purrtransport.purrservers.com`) — ou ao relay que você configurar em `Renet/renet.ini` — somente quando você usa o modo `hybrid` ou `purrnet`.
-   - ✅ Desenha o painel `F9` e o selo discreto de status usando OpenGL/GDI+.
-   - ❌ **Não** altera `vagante.exe`, `data.vra` ou `steam_api.dll`.
-   - ❌ **Não** acessa arquivos pessoais, navegador, senhas, Discord, nem executa comandos do sistema.
-   - ❌ **Não** modifica o Registro do Windows e **não** instala serviços ou inicialização automática.
-   - ❌ **Não** baixa nenhum executável ou DLL externa.
+2. **What Renet does (and what it does NOT do)**
+   - ✅ Intercepts **in memory** only `steam_api.dll` networking/lobby calls (achievements, Workshop, and controllers keep working when Steam is running).
+   - ✅ Opens local UDP sockets (`7777` and LAN discovery beacon `47777`) for local play.
+   - ✅ Connects to the public PurrNet relay (`https://purrtransport.purrservers.com`) — or the relay you set in `Renet/renet.ini` — only when using `hybrid` or `purrnet` mode.
+   - ✅ Draws the `F9` panel and a compact status badge using OpenGL/GDI+.
+   - ❌ Does **not** modify `vagante.exe`, `data.vra`, or `steam_api.dll`.
+   - ❌ Does **not** access personal files, browsers, passwords, Discord, or run shell commands.
+   - ❌ Does **not** edit the Windows Registry or install background services / startup entries.
+   - ❌ Does **not** download any external executable or DLL.
 
-3. **Código 100% aberto e compilável por você**
-   - Todo o código-fonte do mod está em [`src/`](src/).
-   - A camada de rede **PurrNet Cheetah** vendored em [`third_party/purrnet/`](third_party/purrnet/) é exatamente o código oficial sob licença MIT (versão registrada em [`third_party/purrnet/UPSTREAM.txt`](third_party/purrnet/UPSTREAM.txt) e licença em [`third_party/purrnet/LICENSE`](third_party/purrnet/LICENSE)).
-   - Se preferir não usar a DLL pronta da aba Releases, você pode auditar o código e compilar a sua própria `version.dll` rodando `compile.cmd`.
+3. **100% open-source and buildable from scratch**
+   - The full mod source code is in [`src/`](src/).
+   - The **PurrNet Cheetah** networking layer vendored in [`third_party/purrnet/`](third_party/purrnet/) is unmodified upstream MIT code (commit recorded in [`third_party/purrnet/UPSTREAM.txt`](third_party/purrnet/UPSTREAM.txt), license in [`third_party/purrnet/LICENSE`](third_party/purrnet/LICENSE)).
+   - If you prefer not to use the prebuilt DLL from Releases, inspect the source and compile your own `version.dll` by running `compile.cmd`.
 
-4. **Sobre alertas de antivírus (falso positivo)**
-   Uma DLL pequena, recém-compilada e sem certificado pago de assinatura digital (*code signing*) pode ocasionalmente disparar alertas heurísticos genéricos em antivírus — especialmente por fazer *DLL proxy* e abrir sockets UDP. Se quiser conferir a integridade exata do arquivo baixado da Release `v1.0.0`, compare o SHA-256:
+4. **About antivirus warnings (false positives)**
+   A small, freshly compiled DLL without a paid code-signing certificate can occasionally trigger generic heuristic warnings from antivirus software — especially when using a *DLL proxy* and opening UDP sockets. You can verify the exact integrity of the `v1.0.0` release file using SHA-256:
 
    ```cmd
    certutil -hashfile version.dll SHA256
@@ -46,56 +62,58 @@
 
 ---
 
-## Como Instalar
+## Installation
 
-1. Baixe `version.dll` na aba **[Releases](../../releases)** (ou compile via `compile.cmd`).
-2. Feche o Vagante.
-3. Cole `version.dll` na pasta principal do jogo, **ao lado de `vagante.exe`**.
-   - *(Opcional)* Se você clonou este repositório dentro da pasta `Renet\` do jogo, pode apenas executar `Renet\Instalar.cmd`.
-4. Abra o Vagante normalmente e pressione **`F9`**.
+1. Download `version.dll` from **[Releases](https://github.com/thezenba/Renet/releases)** (or build it with `compile.cmd`).
+2. Close Vagante.
+3. Place `version.dll` in the main game folder, **right next to `vagante.exe`**.
+   - *(Optional)* If you cloned this repository into a `Renet\` folder inside the game directory, run `Renet\Instalar.cmd`.
+4. Launch Vagante normally and press **`F9`**.
 
-> **Não precisa enviar `renet.ini` para outros jogadores:** se não existir, o Renet cria a pasta `Renet\` automaticamente usando o modo **`hybrid`** (LAN + PurrNet).  
-> Todos os jogadores precisam estar na **mesma versão do Vagante** (e com os mesmos mods de gameplay, se usarem algum).
-
----
-
-## Como Desinstalar (em 5 segundos, sem deixar rastro)
-
-Se você quiser remover o mod ou voltar imediatamente para o multiplayer original da Steam:
-
-1. **Feche o Vagante.**
-2. **Apague o arquivo `version.dll`** da pasta do jogo *(ou execute `Renet\Desinstalar.cmd`)*.
-3. *(Opcional)* Se quiser apagar também o arquivo de configuração e os logs gerados, apague a pasta **`Renet\`**.
-
-**Pronto!** Como `vagante.exe`, `data.vra` e `steam_api.dll` nunca são modificados, o jogo volta exatamente ao estado original — você não precisa nem usar "Verificar integridade dos arquivos" na Steam.
-
-> **Dica:** se quiser apenas desativar o Renet temporariamente sem apagar o arquivo, aperte **`F9`** dentro do jogo e troque **Modo de Rede** para **Steam Original**.
+> **No config file required:** if `Renet/renet.ini` does not exist, Renet creates the `Renet\` folder automatically in **`hybrid`** mode (LAN + PurrNet).  
+> All players should use the **same version of Vagante** (and the same gameplay mods, if any).
 
 ---
 
-## Como Jogar
+## How to Uninstall (in 5 seconds, zero leftovers)
 
-### Pela internet (código de sala de 6 letras — sem abrir portas)
-1. **Host:** abra o jogo → pressione **`F9`** → (opcional) defina seu **Apelido** e clique em **Salvar** → clique em **Hospedar Partida**.
-2. Em poucos segundos aparecerá o **Código da Sala PurrNet** (ex.: `K7QF2M`). Clique em **Copiar** e envie para os outros jogadores.
-3. **Demais jogadores:** abram o jogo → pressionem **`F9`** → (opcional) definam seu **Apelido** → cliquem em **Colar** (ou `Ctrl+V`) em **Entrar por Código da Sala PurrNet** → cliquem em **Entrar na Sala**.
+If you want to remove the mod or immediately return to original Steam multiplayer:
 
-### Em LAN, mesmo PC ou VPN (Radmin / ZeroTier / Tailscale)
-- **Mesma rede (LAN):** basta o host clicar em **Hospedar Partida**. A sala aparece automaticamente na seção **Salas Descobertas na Rede Local (LAN)** no painel **`F9`** — clique em **Entrar**.
-- **IP direto / VPN:** informe `IP:7777` em **IP Direto** e clique em **Conectar IP**.
-- No modo **`hybrid`** (padrão), LAN e código PurrNet funcionam **ao mesmo tempo**.
+1. **Close Vagante.**
+2. **Delete `version.dll`** from the game folder *(or run `Renet\Desinstalar.cmd`)*.
+3. *(Optional)* Delete the **`Renet\`** folder to remove generated settings and logs.
 
-### Modos de rede (selecionáveis em `F9` ou `Renet/renet.ini`)
-| Modo | Descrição |
+**That's it.** Because `vagante.exe`, `data.vra`, and `steam_api.dll` are never modified, the game immediately returns to its original state — you don't even need to run Steam's "Verify integrity of game files".
+
+> **Tip:** To temporarily bypass Renet without deleting the file, press **`F9`** in-game and switch **Network Mode** to **Steam Original**.
+
+---
+
+## How to Play
+
+### Over the internet (6-character room code — no port forwarding)
+1. **Host:** launch the game → press **`F9`** → (optional) set your **Nickname** and click **Save** → click **Host Game** (*Hospedar Partida*).
+2. Wait a few seconds for the 6-character **PurrNet Room Code** (e.g., `K7QF2M`). Click **Copy** and share it with the other players.
+3. **Other players:** launch the game → press **`F9`** → (optional) set a **Nickname** → click **Paste** (or `Ctrl+V`) in the **Join by PurrNet Room Code** box → click **Join Room** (*Entrar na Sala*).
+
+### Over LAN, same PC, or VPN (Radmin / ZeroTier / Tailscale)
+- **Same network (LAN):** once the host clicks **Host Game**, the room appears automatically under **Discovered LAN Rooms** in the **`F9`** panel — click **Join** (*Entrar*).
+- **Direct IP / VPN:** enter `IP:7777` in the **Direct IP** field and click **Connect IP** (*Conectar IP*).
+- In **`hybrid`** mode (default), LAN discovery and PurrNet room codes work **at the same time**.
+
+### Network modes (`F9` or `Renet/renet.ini`)
+| Mode | Description |
 |---|---|
-| `hybrid` *(padrão)* | Local/LAN UDP + Sala PurrNet de 6 letras simultaneamente |
-| `local` | Somente LAN / IP direto UDP (zero internet) |
-| `purrnet` | Somente Sala PurrNet pela internet |
-| `steam` | Desativa o Renet e encaminha tudo para a Steam original |
+| `hybrid` *(default)* | Local/LAN UDP + 6-character PurrNet Room simultaneously |
+| `local` | LAN / Direct IP UDP only (no internet required) |
+| `purrnet` | PurrNet Room over the internet only |
+| `steam` | Bypasses Renet and forwards everything to original Steam |
+
+> **Note:** The current in-game `F9` overlay UI labels are displayed in Portuguese (`Hospedar Partida`, `Entrar na Sala`, `Conectar IP`, `Copiar`, `Colar`, `Salvar`).
 
 ---
 
-## Configuração (`Renet/renet.ini`)
+## Configuration (`Renet/renet.ini`)
 
 ```ini
 [renet]
@@ -109,47 +127,47 @@ pass_through_steam=1
 show_hud=1
 ```
 
-- Para usar um **relay próprio PurrNet Cheetah WebRTC P2P**, basta trocar `relay_url` para `ws://IP:PORTA` ou `wss://seu-dominio`.
-- Com `pass_through_steam=1`, conquistas/Workshop/controle da Steam continuam funcionando quando a Steam estiver aberta (e o jogo funciona normalmente offline quando ela estiver fechada).
+- To use a **self-hosted PurrNet Cheetah WebRTC P2P relay**, set `relay_url` to `ws://IP:PORT` or `wss://your-domain`.
+- With `pass_through_steam=1`, Steam achievements, Workshop, and controllers continue working when Steam is open (and the game still launches and plays offline when Steam is closed).
 
-### Flags de linha de comando (opcional)
-| Flag | Exemplo | Efeito |
+### Command-line flags (optional)
+| Flag | Example | Effect |
 |---|---|---|
-| `--renet-host` | `vagante.exe --renet-host` | Inicia hospedando automaticamente |
-| `--renet-join <CODIGO>` | `--renet-join K7QF2M` | Entra automaticamente na sala PurrNet |
-| `--renet-ip <IP:PORTA>` | `--renet-ip 127.0.0.1:7777` | Conecta por IP direto UDP |
-| `--renet-name <NOME>` | `--renet-name Jogador2` | Define o apelido para esta execução |
-| `--renet-port <PORTA>` | `--renet-port 7777` | Define a porta UDP local |
-| `--renet-mode <MODO>` | `--renet-mode local` | Força `hybrid`, `local`, `purrnet` ou `steam` |
-| `--renet-relay <URL>` | `--renet-relay ws://127.0.0.1:8080` | Substitui a URL do relay |
-| `--renet-id <N>` | `--renet-id 12345` | Define um `accountId` virtual fixo |
+| `--renet-host` | `vagante.exe --renet-host` | Automatically host on startup |
+| `--renet-join <CODE>` | `--renet-join K7QF2M` | Automatically join a PurrNet room |
+| `--renet-ip <IP:PORT>` | `--renet-ip 127.0.0.1:7777` | Connect directly via UDP IP |
+| `--renet-name <NAME>` | `--renet-name Player2` | Set nickname for this session |
+| `--renet-port <PORT>` | `--renet-port 7777` | Set local UDP port |
+| `--renet-mode <MODE>` | `--renet-mode local` | Override mode (`hybrid`, `local`, `purrnet`, `steam`) |
+| `--renet-relay <URL>` | `--renet-relay ws://127.0.0.1:8080` | Override relay URL |
+| `--renet-id <N>` | `--renet-id 12345` | Set a fixed virtual `accountId` |
 
 ---
 
-## Compatibilidade
+## Compatibility
 
-Por usar o proxy de `version.dll`, o Renet convive normalmente com outros mods comuns de Vagante:
-- **`VaganteContinue.dll`**: compatível (preservada intacta; o Renet encadeia o hook de `SwapBuffers`).
-- **`NGPlusTrainer` (`dinput8.dll`)**: compatível (o Renet não toca nos pontos de hook `Client::step` / `Player::hurt`).
-- **`openal32.dll`**: compatível (DLL independente).
+Because Renet uses a `version.dll` proxy, it coexists cleanly with other common Vagante mods:
+- **`VaganteContinue.dll`**: compatible (untouched; Renet chains the `SwapBuffers` hook).
+- **`NGPlusTrainer` (`dinput8.dll`)**: compatible (Renet does not touch `Client::step` / `Player::hurt` hooks).
+- **`openal32.dll`**: compatible (separate DLL).
 
 ---
 
-## Como Compilar do Zero
+## Building from Source
 
-Requer **Visual Studio Build Tools** (x86 / MSVC) com suporte a C17 e C++17:
+Requires **Visual Studio Build Tools** (x86 / MSVC) with C17 and C++17 support:
 
 ```cmd
 compile.cmd
 ```
 
-O script compila:
-1. A camada nativa **PurrNet Cheetah** (C17 x86) em `third_party/purrnet/`.
-2. Os módulos do **Renet** (C++17 x86) em `src/`.
-3. Gera `version.dll` com linkagem estática (`/MT`), sem precisar instalar Visual C++ Redistributable.
+This compiles:
+1. The native **PurrNet Cheetah** layer (C17 x86) in `third_party/purrnet/`.
+2. The **Renet** modules (C++17 x86) in `src/`.
+3. A statically linked (`/MT`) `version.dll` — no Visual C++ Redistributable required.
 
 ---
 
-## Créditos e Licenças
+## Credits & Licenses
 
-- **PurrNet / Cheetah** ([`PurrNet/Cheetah`](https://github.com/PurrNet/Cheetah) · [purrnet.dev](https://purrnet.dev)): licença MIT preservada em [`third_party/purrnet/LICENSE`](third_party/purrnet/LICENSE) e commit de origem registrado em [`third_party/purrnet/UPSTREAM.txt`](third_party/purrnet/UPSTREAM.txt).
+- **PurrNet / Cheetah** ([`PurrNet/Cheetah`](https://github.com/PurrNet/Cheetah) · [purrnet.dev](https://purrnet.dev)): MIT license preserved in [`third_party/purrnet/LICENSE`](third_party/purrnet/LICENSE), upstream commit recorded in [`third_party/purrnet/UPSTREAM.txt`](third_party/purrnet/UPSTREAM.txt).
